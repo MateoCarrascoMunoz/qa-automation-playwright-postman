@@ -70,7 +70,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
+                  "// Si la respuesta no es JSON (p. ej. un 500 en HTML) no se corta el script: fallan las aserciones.",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { /* se informa en las aserciones */ }",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('Cumple el schema Pet', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('petSchema'))));",
                   "pm.test('Devuelve los datos enviados', () => {",
@@ -178,8 +180,10 @@
                   "  pm.expect(pm.response.code, 'La API la crea igual (DEF-API-01)').to.be.oneOf([400, 405]);",
                   "});",
                   "// Limpieza: si la API la creó, se borra para no dejar basura en el sandbox",
-                  "if (pm.response.code === 200 && pm.response.json().id) {",
-                  "  pm.sendRequest({ url: pm.variables.get('baseUrl') + '/pet/' + pm.response.json().id, method: 'DELETE', header: { api_key: pm.variables.get('apiKey') || 'special-key' } }, () => {});",
+                  "let created = {};",
+                  "try { created = pm.response.json(); } catch (e) { /* respuesta no JSON: no hay nada que limpiar */ }",
+                  "if (pm.response.code === 200 && created.id) {",
+                  "  pm.sendRequest({ url: pm.variables.get('baseUrl') + '/pet/' + created.id, method: 'DELETE', header: { api_key: pm.variables.get('apiKey') || 'special-key' } }, () => {});",
                   "}"
                 ]
               }
@@ -233,7 +237,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
+                  "// Si la respuesta no es JSON (p. ej. un 500 en HTML) no se corta el script: fallan las aserciones.",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { /* se informa en las aserciones */ }",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('Cumple el schema Pet', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('petSchema'))));",
                   "pm.test('Es la mascota creada en TC-01 (persistencia)', () => {",
@@ -375,7 +381,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
+                  "// Si la respuesta no es JSON (p. ej. un 500 en HTML) no se corta el script: fallan las aserciones.",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { /* se informa en las aserciones */ }",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('Cumple el schema Pet', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('petSchema'))));",
                   "pm.test('La respuesta trae los valores nuevos', () => {",
@@ -552,7 +560,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
+                  "// Si la respuesta no es JSON (p. ej. un 500 en HTML) no se corta el script: fallan las aserciones.",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { /* se informa en las aserciones */ }",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('Devuelve un array', () => pm.expect(body).to.be.an('array').that.is.not.empty);",
                   "pm.test('Todos los resultados tienen status \"sold\"', () => {",
@@ -602,7 +612,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
+                  "// Si la respuesta no es JSON (p. ej. un 500 en HTML) no se corta el script: fallan las aserciones.",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { /* se informa en las aserciones */ }",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('Solo devuelve mascotas en los estados pedidos', () => {",
                   "  const fuera = body.filter(p => !['available', 'pending'].includes(p.status));",
@@ -821,7 +833,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
+                  "// Si la respuesta no es JSON (p. ej. un 500 en HTML) no se corta el script: fallan las aserciones.",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { /* se informa en las aserciones */ }",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('Confirma la carga con metadata y nombre de archivo', () => {",
                   "  pm.expect(body.message).to.include('additionalMetadata: qa-challenge');",
