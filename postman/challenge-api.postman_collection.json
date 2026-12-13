@@ -836,10 +836,11 @@
                   "// Si la respuesta no es JSON (p. ej. un 500 en HTML) no se corta el script: fallan las aserciones.",
                   "let body = {};",
                   "try { body = pm.response.json(); } catch (e) { /* se informa en las aserciones */ }",
-                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status 200 (si da 500, el Runner no encontró el archivo: ver descripción de la carpeta)', () => pm.response.to.have.status(200));",
                   "pm.test('Confirma la carga con metadata y nombre de archivo', () => {",
                   "  pm.expect(body.message).to.include('additionalMetadata: qa-challenge');",
-                  "  pm.expect(body.message).to.match(/File uploaded to .*pet\\.png, \\d+ bytes/);",
+                  "  // Cualquier nombre de archivo: el Runner usa el que esté seleccionado en el body",
+                  "  pm.expect(body.message).to.match(/File uploaded to .+, \\d+ bytes/);",
                   "});"
                 ]
               }
