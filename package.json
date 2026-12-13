@@ -8,7 +8,7 @@
     "test:e2e:chromium": "playwright test --project=chromium",
     "test:e2e:headed": "playwright test --project=chromium --headed",
     "test:smoke": "playwright test --grep @smoke",
-    "test:api": "newman run postman/challenge-api.postman_collection.json -e postman/PetStore.postman_environment.json --working-dir postman --delay-request 200 -r cli,htmlextra --reporter-htmlextra-export reports/newman-report.html",
+    "test:api": "newman run \"postman/Challenge - API - Mateo Carrasco Muñoz.postman_collection.json\" -e postman/PetStore.postman_environment.json --working-dir postman --delay-request 200 -r cli,htmlextra --reporter-htmlextra-export reports/newman-report.html",
     "report": "playwright show-report",
     "typecheck": "tsc -p .",
     "lint": "eslint .",

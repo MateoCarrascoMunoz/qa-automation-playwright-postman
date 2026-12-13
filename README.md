@@ -39,7 +39,7 @@ npx playwright install chromium firefox
 ## Parte 1 – Colección Postman (PetStore `/pet`)
 
 **Archivos:**
-- `postman/challenge-api.postman_collection.json` → colección **"Challenge – API – Mateo Carrasco Muñoz"**
+- `postman/Challenge - API - Mateo Carrasco Muñoz.postman_collection.json` → colección **"Challenge – API – Mateo Carrasco Muñoz"**
 - `postman/PetStore.postman_environment.json` → entorno (`baseUrl`, `apiKey`, `maxResponseTimeMs`)
 - `postman/files/pet.png` → imagen para el caso de `uploadImage`
 

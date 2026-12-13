@@ -38,6 +38,7 @@
   table.xray { table-layout: fixed; font-size: 8.3pt; }
   table.xray td { word-wrap: break-word; }
   table.xray .tag { font-size: 7pt; padding: 0 3px; }
+  table.xray td:first-child, table.xray td:last-child { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -49,7 +50,7 @@
   <b>Candidato/a</b><span>Mateo Carrasco Muñoz</span>
   <b>Fecha de ejecución</b><span>13/12/2026</span>
   <b>Repositorio (Parte 2)</b><span>https://github.com/MateoCarrascoMunoz/qa-automation-playwright-postman</span>
-  <b>Colección Postman</b><span><code>postman/challenge-api.postman_collection.json</code> + entorno <code>PetStore.postman_environment.json</code></span>
+  <b>Colección Postman</b><span><code>postman/Challenge - API - Mateo Carrasco Muñoz.postman_collection.json</code> + entorno <code>PetStore.postman_environment.json</code></span>
   <b>Entorno de prueba</b><span>Chromium (Playwright 1.63), Linux, Node 22 · Newman 6.2 · sitios públicos petstore.swagger.io y demoblaze.com</span>
 </div>
 
@@ -184,7 +185,7 @@ tests/e2e/        purchase.spec.ts
 <h3>4.1 Herramienta y método</h3>
 <ul>
   <li><b>Herramienta de IA:</b> Claude (Anthropic), usado como asistente conversacional y de código.</li>
-  <li><b>Método:</b> (1) le pedí a la IA los casos sin darle información del sitio, para ver qué suponía; (2) ejecuté el flujo a mano y con DevTools, y leí el código del sitio (<code>js/cart.js</code>); (3) contrasté cada caso propuesto contra lo observado; (4) le pedí a la IA que redactara los bugs a partir de <b>mis</b> observaciones y evidencia; (5) revisé la redacción contra lo que realmente pasó.</li>
+  <li><b>Método:</b> (1) le pedí a la IA los casos sin darle información del sitio, para ver qué suponía; (2) ejecuté el flujo a mano y con DevTools, y leí el código del sitio (<code>js/cart.js</code>); (3) contrasté cada caso propuesto contra lo observado en una planilla (¿existe? / ¿se comporta así? / decisión / por qué); (4) le pedí a la IA que redactara los bugs a partir de <b>mis</b> observaciones y evidencia; (5) revisé la redacción contra lo que realmente pasó.</li>
 </ul>
 
 <h3>4.2 Prompts principales</h3>
@@ -206,36 +207,34 @@ datos observados: [pasos, valores y capturas reales]. No agregues comportamiento
 no estén en la evidencia.</pre>
 
 <h3>4.3 Revisión crítica de lo que generó la IA</h3>
-<p>Con el prompt P1, la IA propuso <b>11 casos</b>. Esta es la decisión sobre cada uno:</p>
+<p>Con el prompt P1, la IA propuso <b>25 casos</b> (TC-DB-001 a TC-DB-025). Ejecuté cada uno en el sitio y lo anoté en una planilla de contraste (¿existe en el sitio? / ¿se comporta así? / decisión / por qué). De ahí salieron los 8 casos finales:</p>
 <table>
-  <tr><th style="width:24px">#</th><th style="width:200px">Caso propuesto por la IA</th><th style="width:72px">Decisión</th><th>Motivo</th></tr>
-  <tr><td>1</td><td>Compra exitosa de un producto</td><td class="ok">Se mantiene</td><td>Camino feliz. Le agregué que el <i>Amount</i> de la confirmación coincida con el carrito y la poscondición de carrito vacío (→ CP-01).</td></tr>
-  <tr><td>2</td><td>Compra de varios productos con el total correcto</td><td class="ok">Corregido</td><td>La IA solo validaba el total del carrito. Agregué la consistencia entre carrito, modal y confirmación, que es donde el sitio calcula el total por separado (→ CP-02).</td></tr>
-  <tr><td>3</td><td>Campos vacíos: "se muestra un mensaje de error debajo de cada campo obligatorio"</td><td class="ok">Corregido</td><td><b>Alucinación:</b> el sitio no tiene validación por campo, solo un alert nativo para Name y Credit card. Country, City, Month y Year no son obligatorios (→ CP-03).</td></tr>
-  <tr><td>4</td><td>Tarjeta inválida: "valida 16 dígitos y algoritmo de Luhn"</td><td class="ok">Corregido</td><td><b>Alucinación:</b> no existe esa validación, el sitio acepta <code>abcd</code>. Lo mantuve como caso negativo porque es un riesgo real, con el resultado esperado según buenas prácticas (→ CP-04, OBS-E2E-01).</td></tr>
-  <tr><td>5</td><td>Tarjeta vencida rechazada</td><td class="ko">Unificado</td><td>Mismo riesgo que el #4 (mes y año no se validan). Se unificó en CP-04 para no duplicar.</td></tr>
-  <tr><td>6</td><td>"El usuario debe iniciar sesión antes de comprar"</td><td class="ko">Descartado</td><td><b>Supuesto falso:</b> Demoblaze permite comprar como anónimo. El caso no aplica al flujo pedido.</td></tr>
-  <tr><td>7</td><td>Modificar la cantidad de un producto en el carrito</td><td class="ko">Descartado</td><td><b>Alucinación:</b> el carrito no tiene campo de cantidad (solo <i>Delete</i>; para sumar unidades se agrega de nuevo).</td></tr>
-  <tr><td>8</td><td>Se envía un email de confirmación</td><td class="ko">Descartado</td><td><b>Alucinación:</b> el formulario no pide email y no hay ninguna request de orden al backend. El Id de compra se genera en el navegador con <code>Math.random()</code>.</td></tr>
-  <tr><td>9</td><td>Botón Place Order deshabilitado con el carrito vacío</td><td class="ok">Corregido</td><td>El supuesto era incorrecto (el botón está habilitado y permite comprar con <i>Amount: 0</i>), pero el riesgo es válido. Lo reescribí con el comportamiento esperado (→ CP-05, OBS-E2E-02).</td></tr>
-  <tr><td>10</td><td>Eliminar un producto actualiza el total</td><td class="ko">Descartado</td><td>Es válido pero queda fuera del alcance pedido (agregar → Place Order → confirmación). Se priorizaron casos del flujo.</td></tr>
-  <tr><td>11</td><td>El carrito persiste al recargar la página</td><td class="ko">Descartado</td><td>Es de bajo valor frente a los riesgos encontrados y lo cubre indirectamente CP-08.</td></tr>
+  <tr><th style="width:120px">Casos de la IA</th><th style="width:72px">Decisión</th><th>Motivo</th><th style="width:52px;white-space:nowrap">Final</th></tr>
+  <tr><td>001 + 002</td><td class="ok">Corregido y unificado</td><td>Camino feliz. Dos supuestos mal: el alert dice "Product added" (sin punto, sin login) y el carrito se vacía al hacer clic en <i>Purchase</i>, no en <i>OK</i>. El 002 (solo campos obligatorios) es el mismo flujo, así que CP-01 completa solo Name y Credit card.</td><td>CP-01</td></tr>
+  <tr><td>003 + 022</td><td class="ok">Unificado</td><td>Los dos agregan varios productos y revisan el total. Se juntaron con la consistencia entre carrito, modal y confirmación, que el sitio calcula por separado.</td><td>CP-02</td></tr>
+  <tr><td>009 + 010 + 011</td><td class="ok">Unificado</td><td>Mismo comportamiento y mismo alert ("Please fill out Name and Creditcard."). Queda un caso con tres juegos de datos.</td><td>CP-03</td></tr>
+  <tr><td>013 + 014 + 015 + 012</td><td class="ok">Corregido y unificado</td><td><b>Alucinación:</b> el resultado esperado inventaba mensajes de error de formato de tarjeta y de vencimiento que el sitio no tiene. Solo se valida que Name y Credit card no estén vacíos, así que acepta <code>abcd</code>, <code>123</code>, mes 13, año 1999 y un Name con solo espacios. Queda un caso negativo con varios juegos de datos y el esperado según buenas prácticas.</td><td>CP-04</td></tr>
+  <tr><td>016 + 025</td><td class="ok">Corregido y unificado</td><td><b>Supuesto falso:</b> Place Order no se deshabilita con el carrito vacío, y la compra se confirma con <i>Amount: 0 USD</i>. El riesgo es real, así que se reescribió el esperado. Los pasos de borrar del 025 son el mismo escenario.</td><td>CP-05</td></tr>
+  <tr><td>021</td><td class="ok">Se mantiene</td><td>Poscondición: después de <i>OK</i> redirige a la home, el carrito queda vacío y se puede volver a comprar. La mayoría de los otros casos terminaban en el "Thank you".</td><td>CP-06</td></tr>
+  <tr><td>006</td><td class="ok">Corregido</td><td>La IA dejó la fecha como algo "a vigilar" y en la ejecución falló siempre (BUG-E2E-02). Se agregó que el Id es un número al azar del navegador, no un número de orden.</td><td>CP-07</td></tr>
+  <tr><td>—</td><td class="ok">Agregado a mano</td><td>La IA no propuso el aislamiento del carrito entre sesiones. Salió de entrar directo a <code>cart.html</code> en incógnito y ver productos que no había agregado (BUG-E2E-01, el más grave del flujo).</td><td>CP-08</td></tr>
+  <tr><td>005</td><td class="ko">Descartado</td><td>Compra con login. Se ejecutó y pasa, pero el flujo pedido es el de compra y no necesita login. Detalle: logueado el alert dice "Product added." con punto.</td><td>—</td></tr>
+  <tr><td>007, 008, 020</td><td class="ko">Descartado</td><td>Cerrar el modal, borrar un producto y recargar la página. Pasan, pero quedan fuera del flujo pedido (agregar → Place Order → confirmación) o son de bajo riesgo. En el 007 se vio que el formulario no se limpia al reabrirlo.</td><td>—</td></tr>
+  <tr><td>004</td><td class="ko">Descartado</td><td>Mismo producto dos veces. Pasa y solo confirma que no hay campo de cantidad. El total ya lo cubre CP-02.</td><td>—</td></tr>
+  <tr><td>017, 019</td><td class="ko">Descartado</td><td>XSS en Name (pasa: se muestra como texto) y Name de 300 caracteres (se sale del cuadro de confirmación). Son válidos, pero de menor prioridad para un set de 8.</td><td>—</td></tr>
+  <tr><td>018</td><td class="ko">Descartado</td><td><b>Supuesto falso:</b> hablaba de "una petición de compra", pero el sitio no manda ninguna orden al servidor: el doble clic solo vacía el carrito dos veces. Impacto bajo.</td><td>—</td></tr>
+  <tr><td>023, 024</td><td class="ko">Descartado</td><td>Multinavegador y mobile. Lo multinavegador lo cubre la automatización (Chromium y Firefox). En mobile la IA suponía un menú colapsado que no existe, y se vio que los campos del modal se cortan a 375 px.</td><td>—</td></tr>
 </table>
-<p><b>Agregados a mano</b> (la IA no los propuso):</p>
-<ul>
-  <li><b>CP-06 Poscondición:</b> al confirmar, redirige a la home y el carrito queda vacío. La IA terminaba los casos en el mensaje de "Thank you".</li>
-  <li><b>CP-07 Datos de la confirmación:</b> Id, Amount, Card, Name y <b>fecha = hoy</b>. Así encontré el BUG-E2E-02.</li>
-  <li><b>CP-08 Aislamiento del carrito entre sesiones:</b> salió de ver productos que yo no había agregado al entrar directo a <code>cart.html</code>. Así encontré el BUG-E2E-01, el más grave del flujo.</li>
-</ul>
 
 <h3 class="pb">4.4 Casos de prueba finales (formato Xray)</h3>
+<p>Origen de cada caso: CP-01 ← TC-DB-001/002 · CP-02 ← 003/022 · CP-03 ← 009/010/011 · CP-04 ← 012 a 015 · CP-05 ← 016/025 · CP-06 ← 021 · CP-07 ← 006 · CP-08 ← agregado a mano.</p>
 <table class="xray">
-  <colgroup><col style="width:6%"><col style="width:13%"><col style="width:14%"><col style="width:27%"><col style="width:25%"><col style="width:6%"><col style="width:9%"></colgroup>
+  <colgroup><col style="width:7.5%"><col style="width:12.5%"><col style="width:13.5%"><col style="width:25.5%"><col style="width:24%"><col style="width:6.5%"><col style="width:10.5%"></colgroup>
   <tr><th>ID</th><th>Título</th><th>Precondiciones</th><th>Pasos</th><th>Resultado esperado</th><th>Prior.</th><th>Tipo</th></tr>
   <tr><td>CP-01</td><td>Compra exitosa de un producto</td><td>Sesión nueva iniciada en la home. Carrito vacío.</td><td>1. Abrir "Samsung galaxy s6".<br>2. Clic en <i>Add to cart</i> y aceptar el alert.<br>3. Ir a <i>Cart</i>.<br>4. Clic en <i>Place Order</i>.<br>5. Completar Name="QA Challenge" y Credit card="4111111111111111".<br>6. Clic en <i>Purchase</i>.</td><td>Alert "Product added". El carrito muestra 1 fila (Samsung galaxy s6, 360) y Total 360. El modal muestra "Total: 360". Aparece "Thank you for your purchase!" con Amount 360 USD, la tarjeta y el nombre ingresados.</td><td><span class="tag alta">Alta</span></td><td>Funcional</td></tr>
   <tr><td>CP-02</td><td>Compra de varios productos: total consistente</td><td>Sesión nueva iniciada en la home.</td><td>1. Agregar "Nokia lumia 1520" (820).<br>2. Agregar "Sony vaio i5" (790).<br>3. Ir a <i>Cart</i> → <i>Place Order</i>.<br>4. Completar Name y Credit card → <i>Purchase</i>.</td><td>El carrito muestra las 2 filas y Total 1610. El modal muestra "Total: 1610". La confirmación muestra Amount 1610 USD.</td><td><span class="tag alta">Alta</span></td><td>Funcional</td></tr>
   <tr><td>CP-03</td><td>Name y Credit card obligatorios</td><td>Carrito con 1 producto. Modal Place Order abierto.</td><td>1. Dejar Name y Credit card vacíos (completar Country/City).<br>2. Clic en <i>Purchase</i>.<br>3. Repetir con solo Name vacío y con solo Credit card vacío.</td><td>En cada intento aparece el alert "Please fill out Name and Creditcard.". No hay confirmación, el modal sigue abierto y el carrito no cambia.</td><td><span class="tag alta">Alta</span></td><td>Negativo</td></tr>
-  <tr><td>CP-04</td><td>Datos de tarjeta con formato inválido</td><td>Carrito con 1 producto. Modal Place Order abierto.</td><td>1. Name="QA Challenge", Credit card="abcd", Month="99", Year="abc".<br>2. Clic en <i>Purchase</i>.</td><td>La compra se rechaza con un mensaje que indica los campos inválidos.<br><i>Obtenido: la compra se confirma → OBS-E2E-01.</i></td><td><span class="tag media">Media</span></td><td>Negativo</td></tr>
+  <tr><td>CP-04</td><td>Datos de tarjeta con formato inválido</td><td>Carrito con 1 producto. Modal Place Order abierto.</td><td>1. Name="QA Challenge", Credit card="abcd", Month="99", Year="abc".<br>2. Clic en <i>Purchase</i>.<br>3. Repetir con Credit card="123", con Month="13" y Year="1999", y con Name="   " (solo espacios).</td><td>La compra se rechaza en cada intento y se indica qué dato es inválido.<br><i>Obtenido: la compra se confirma → OBS-E2E-01.</i></td><td><span class="tag media">Media</span></td><td>Negativo</td></tr>
   <tr><td>CP-05</td><td>Compra con el carrito vacío</td><td>Sesión nueva iniciada en la home. Carrito vacío.</td><td>1. Ir a <i>Cart</i>.<br>2. Clic en <i>Place Order</i>.<br>3. Completar Name y Credit card → <i>Purchase</i>.</td><td>No se puede confirmar una compra sin productos (botón deshabilitado o mensaje).<br><i>Obtenido: confirma con Amount 0 USD → OBS-E2E-02.</i></td><td><span class="tag baja">Baja</span></td><td>Negativo</td></tr>
   <tr><td>CP-06</td><td>Poscondición: redirección y carrito vacío</td><td>CP-01 ejecutado hasta la confirmación.</td><td>1. Clic en <i>OK</i> en la confirmación.<br>2. Ir a <i>Cart</i>.</td><td>Redirige a <code>index.html</code>. El carrito no tiene filas y el total está vacío.</td><td><span class="tag alta">Alta</span></td><td>Regresión</td></tr>
   <tr><td>CP-07</td><td>Datos de la confirmación</td><td>CP-01 ejecutado hasta la confirmación. Fecha del equipo conocida.</td><td>1. Leer Id, Amount, Card Number, Name y Date de la confirmación.</td><td>Id numérico. Amount = total del carrito. Card y Name iguales a los ingresados. Date = fecha actual (d/m/aaaa).<br><i>Obtenido: la fecha muestra el mes anterior → BUG-E2E-02.</i></td><td><span class="tag media">Media</span></td><td>Funcional</td></tr>
@@ -282,14 +281,16 @@ no estén en la evidencia.</pre>
 <h3 class="pb">4.6 Errores y alucinaciones de la IA, y cómo los corregí</h3>
 <table>
   <tr><th style="width:190px">Error de la IA</th><th>Cómo se detectó</th><th>Corrección</th></tr>
-  <tr><td>Inventó funcionalidades: login obligatorio, campo de cantidad, email de confirmación, validación Luhn y validación por campo</td><td>Ejecución manual del flujo y lectura del formulario y de <code>cart.js</code></td><td>Casos descartados o reescritos según el comportamiento real (sección 4.3).</td></tr>
-  <tr><td>Supuso que Place Order está deshabilitado con el carrito vacío</td><td>Ejecución manual: el botón está habilitado y confirma con Amount 0</td><td>Se reescribió como negativo (CP-05) con evidencia (OBS-E2E-02).</td></tr>
-  <tr><td>No consideró la poscondición ni el aislamiento entre sesiones</td><td>Exploración manual: aparecieron productos ajenos en el carrito</td><td>Se agregaron CP-06 y CP-08 a mano, y de ahí salió el BUG-E2E-01.</td></tr>
+  <tr><td>Inventó mensajes de validación de formato (tarjeta, vencimiento y Name con espacios) en 012 a 015</td><td>Ejecución manual con datos inválidos y lectura de <code>cart.js</code>: solo valida que Name y Credit card no estén vacíos</td><td>Se unificaron en CP-04 con el esperado según buenas prácticas, sin inventar el texto del mensaje (OBS-E2E-01).</td></tr>
+  <tr><td>Supuso que Place Order está deshabilitado con el carrito vacío (016 y 025)</td><td>Ejecución manual: el botón está habilitado y confirma con Amount 0</td><td>Se reescribió como negativo (CP-05) con evidencia (OBS-E2E-02).</td></tr>
+  <tr><td>Supuso que la compra se envía al servidor (018) y que el Id es un número de orden (006)</td><td>DevTools → Network: solo hay un POST a <code>/deletecart</code>, y el Id sale de <code>Math.random()</code></td><td>Se corrigió el esperado de CP-07 y se descartó el 018 por bajo impacto.</td></tr>
+  <tr><td>Detalles de comportamiento: alert "Product added." con punto, carrito vaciado recién en <i>OK</i>, menú colapsado en mobile</td><td>Ejecución manual con y sin login, y a 375 px</td><td>Se ajustaron los esperados (CP-01) o se descartaron (024).</td></tr>
+  <tr><td>No consideró el aislamiento del carrito entre sesiones</td><td>Exploración manual: aparecieron productos ajenos en el carrito</td><td>Se agregó CP-08 a mano, y de ahí salió el BUG-E2E-01.</td></tr>
   <tr><td>Al automatizar, usó "Apple monitor 24" como producto de la home</td><td>El test falló por timeout: ese producto solo aparece en la categoría Monitors</td><td>Se cambió por "Sony vaio i5" (laptop), que sí está en la home.</td></tr>
   <tr><td>Al automatizar, propuso esperar el alert de validación con <code>waitForEvent</code> después del click, y hacer click en OK apenas se ve la confirmación</td><td>Los tests quedaban colgados o no redirigían. Inspeccioné las clases de SweetAlert durante la ejecución</td><td>Handler <code>page.once('dialog')</code> y espera de la clase <code>visible</code> (sección 3.4).</td></tr>
   <tr><td>En la colección API, asumió que todos los errores devuelven JSON</td><td>La aserción común falló en TC-18 (DELETE repetido = 404 sin body)</td><td>La aserción se saltea cuando no hay body y el comportamiento quedó documentado.</td></tr>
 </table>
-<p><b>Conclusión:</b> la IA sirvió para arrancar rápido (estructura de casos, redacción y código base), pero <b>todos los hallazgos relevantes salieron de ejecutar y observar</b>. Lo que propuso sin evidencia tenía errores en 6 de los 11 casos. El valor estuvo en usarla con datos reales y verificar cada afirmación.</p>
+<p><b>Conclusión:</b> la IA sirvió para arrancar rápido (estructura de casos, redacción y código base), pero <b>todos los hallazgos relevantes salieron de ejecutar y observar</b>. De los 25 casos, 9 tenían supuestos que el sitio no cumple, y el defecto más grave (BUG-E2E-01) no estaba entre los propuestos. A favor: anticipó el problema de la fecha como algo a vigilar. El valor estuvo en usarla con datos reales y verificar cada afirmación.</p>
 
 </body>
 </html>
