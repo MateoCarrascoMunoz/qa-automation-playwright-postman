@@ -1,0 +1,1057 @@
+{
+  "info": {
+    "name": "Challenge – API – Mateo Carrasco Muñoz",
+    "description": "Colección de pruebas sobre el recurso **/pet** de Swagger PetStore (https://petstore.swagger.io).\n\n**Cómo ejecutar:** importar la colección y el entorno `PetStore.postman_environment.json`, y correr la colección completa en orden con el Collection Runner (o `npm run test:api` con Newman).\n\n**Diseño:**\n- Las requests están encadenadas: el `petId` se genera en el pre-request del caso TC-01 y se reutiliza en el resto (crear → consultar → actualizar → buscar → editar por form → subir imagen → borrar → verificar borrado).\n- Máximo 3 casos por endpoint: 1 camino feliz + casos negativos/borde de mayor valor.\n- El resultado esperado sale del contrato Swagger (no del comportamiento observado). Los casos marcados **[DEFECTO]** fallan a propósito porque la API no cumple su propio contrato; están documentados en el informe.\n- Scripts a nivel colección: tiempo de respuesta y Content-Type. Validación de JSON Schema en las respuestas de Pet.\n- Limpieza: los recursos auxiliares creados por los casos negativos se borran con `pm.sendRequest`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "petSchema",
+      "value": "{\"type\":\"object\",\"required\":[\"id\",\"name\",\"photoUrls\"],\"properties\":{\"id\":{\"type\":\"integer\"},\"name\":{\"type\":\"string\"},\"category\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"integer\"},\"name\":{\"type\":\"string\"}}},\"photoUrls\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"integer\"},\"name\":{\"type\":\"string\"}}}},\"status\":{\"type\":\"string\",\"enum\":[\"available\",\"pending\",\"sold\"]}}}"
+    },
+    {
+      "key": "apiResponseSchema",
+      "value": "{\"type\":\"object\",\"required\":[\"code\",\"type\",\"message\"],\"properties\":{\"code\":{\"type\":\"integer\"},\"type\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Valores por defecto si se corre sin el entorno importado",
+          "if (!pm.variables.get('baseUrl')) pm.collectionVariables.set('baseUrl', 'https://petstore.swagger.io/v2');",
+          "if (!pm.variables.get('maxResponseTimeMs')) pm.collectionVariables.set('maxResponseTimeMs', 5000);"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Validaciones comunes a todas las requests",
+          "const maxMs = Number(pm.variables.get('maxResponseTimeMs'));",
+          "pm.test(`[común] Tiempo de respuesta < ${maxMs} ms`, () => {",
+          "  pm.expect(pm.response.responseTime).to.be.below(maxMs);",
+          "});",
+          "// Solo aplica cuando hay body (p. ej. DELETE repetido devuelve 404 sin contenido)",
+          "(pm.response.size().body > 0 ? pm.test : pm.test.skip)('[común] La respuesta es JSON', () => {",
+          "  pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json');",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - POST /pet (crear mascota)",
+      "description": "Alta de una mascota nueva.",
+      "item": [
+        {
+          "name": "TC-01 Crear mascota con datos válidos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Id único por ejecución para no chocar con datos de otros usuarios del sandbox público",
+                  "const petId = Date.now() * 1000 + _.random(0, 999);",
+                  "pm.collectionVariables.set('petId', petId);",
+                  "pm.collectionVariables.set('petName', 'QA-' + pm.variables.replaceIn('{{$randomFirstName}}'));",
+                  "pm.collectionVariables.set('categoryName', pm.variables.replaceIn('{{$randomAnimal}}') || 'dogs');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cumple el schema Pet', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('petSchema'))));",
+                  "pm.test('Devuelve los datos enviados', () => {",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('petId')));",
+                  "  pm.expect(body.name).to.eql(pm.collectionVariables.get('petName'));",
+                  "  pm.expect(body.status).to.eql('available');",
+                  "  pm.expect(body.category.name).to.eql(pm.collectionVariables.get('categoryName'));",
+                  "  pm.expect(body.tags[0].name).to.eql('qa-challenge');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{petId}},\n  \"category\": {\n    \"id\": 1,\n    \"name\": \"{{categoryName}}\"\n  },\n  \"name\": \"{{petName}}\",\n  \"photoUrls\": [\n    \"https://example.com/{{petName}}.png\"\n  ],\n  \"tags\": [\n    {\n      \"id\": 1,\n      \"name\": \"qa-challenge\"\n    }\n  ],\n  \"status\": \"available\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet"
+              ]
+            },
+            "description": "Camino feliz. Genera un id único y guarda `petId`/`petName` para el resto de la colección."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-02 Crear mascota con JSON malformado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza la request con 4xx (400/405 según contrato)', () => pm.expect(pm.response.code).to.be.oneOf([400, 405]));",
+                  "pm.test('Devuelve un mensaje de error con formato ApiResponse', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('apiResponseSchema'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id\": 1, \"name\": \"sin-cerrar\", ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet"
+              ]
+            },
+            "description": "Negativo: el body no es JSON válido. Swagger documenta `405 Invalid input`; la API responde 400, que también es aceptable para un error de cliente."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-03 [DEFECTO] Crear mascota sin campos obligatorios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza una mascota sin \"name\" ni \"photoUrls\" (requeridos en el schema) con 4xx', () => {",
+                  "  pm.expect(pm.response.code, 'La API la crea igual (DEF-API-01)').to.be.oneOf([400, 405]);",
+                  "});",
+                  "// Limpieza: si la API la creó, se borra para no dejar basura en el sandbox",
+                  "if (pm.response.code === 200 && pm.response.json().id) {",
+                  "  pm.sendRequest({ url: pm.variables.get('baseUrl') + '/pet/' + pm.response.json().id, method: 'DELETE', header: { api_key: pm.variables.get('apiKey') || 'special-key' } }, () => {});",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"available\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet"
+              ]
+            },
+            "description": "Negativo: el modelo Pet marca `name` y `photoUrls` como requeridos. **Falla: la API devuelve 200 y crea la mascota (DEF-API-01).**"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - GET /pet/{petId} (consultar por id)",
+      "description": "Consulta de una mascota.",
+      "item": [
+        {
+          "name": "TC-04 Consultar mascota existente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cumple el schema Pet', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('petSchema'))));",
+                  "pm.test('Es la mascota creada en TC-01 (persistencia)', () => {",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('petId')));",
+                  "  pm.expect(body.name).to.eql(pm.collectionVariables.get('petName'));",
+                  "  pm.expect(body.status).to.eql('available');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{petId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "{{petId}}"
+              ]
+            },
+            "description": "Camino feliz: verifica que lo creado en TC-01 persiste."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-05 Consultar mascota inexistente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('nonExistentPetId', 9000000000000000000 - _.random(0, 999999));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Mensaje \"Pet not found\"', () => pm.expect(pm.response.json().message).to.eql('Pet not found'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{nonExistentPetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "{{nonExistentPetId}}"
+              ]
+            },
+            "description": "Negativo: id válido (int64) que no existe."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-06 [DEFECTO] Consultar con id no numérico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 \"Invalid ID supplied\" (contrato Swagger)', () => {",
+                  "  pm.expect(pm.response.code, 'La API responde 404 (DEF-API-02)').to.eql(400);",
+                  "});",
+                  "pm.test('No expone detalles internos (excepciones Java) en el mensaje', () => {",
+                  "  pm.expect(pm.response.text(), 'Expone java.lang.NumberFormatException (DEF-API-02)').to.not.include('java.lang');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "abc"
+              ]
+            },
+            "description": "Negativo: Swagger documenta `400 Invalid ID supplied`. **Falla: responde 404 y el mensaje expone `java.lang.NumberFormatException` (DEF-API-02).**"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - PUT /pet (actualizar mascota)",
+      "description": "Actualización completa de una mascota.",
+      "item": [
+        {
+          "name": "TC-07 Actualizar nombre y estado de mascota existente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('updatedPetName', pm.collectionVariables.get('petName') + '-updated');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cumple el schema Pet', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('petSchema'))));",
+                  "pm.test('La respuesta trae los valores nuevos', () => {",
+                  "  pm.expect(body.name).to.eql(pm.collectionVariables.get('updatedPetName'));",
+                  "  pm.expect(body.status).to.eql('sold');",
+                  "});",
+                  "// Verificación de persistencia con una segunda request",
+                  "pm.sendRequest({ url: pm.variables.get('baseUrl') + '/pet/' + pm.collectionVariables.get('petId'), method: 'GET', header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  pm.test('El cambio persiste (GET posterior)', () => {",
+                  "    pm.expect(err).to.be.null;",
+                  "    pm.expect(res.json().name).to.eql(pm.collectionVariables.get('updatedPetName'));",
+                  "    pm.expect(res.json().status).to.eql('sold');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{petId}},\n  \"category\": {\n    \"id\": 1,\n    \"name\": \"{{categoryName}}\"\n  },\n  \"name\": \"{{updatedPetName}}\",\n  \"photoUrls\": [\n    \"https://example.com/{{petName}}.png\"\n  ],\n  \"tags\": [\n    {\n      \"id\": 1,\n      \"name\": \"qa-challenge\"\n    }\n  ],\n  \"status\": \"sold\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet"
+              ]
+            },
+            "description": "Camino feliz: cambia `name` y `status` a `sold` y lo verifica con un GET posterior."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-08 Actualizar con JSON malformado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza la request con 400 (contrato: 400 Invalid ID / 405 Validation exception)', () => pm.expect(pm.response.code).to.be.oneOf([400, 405]));",
+                  "pm.test('Devuelve un mensaje de error con formato ApiResponse', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('apiResponseSchema'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id\": {{petId}}, \"name\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet"
+              ]
+            },
+            "description": "Negativo: body inválido."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-09 [DEFECTO] Actualizar mascota inexistente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('ghostPetId', 9000000000000000000 - _.random(0, 999999));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 \"Pet not found\" (contrato Swagger)', () => {",
+                  "  pm.expect(pm.response.code, 'La API crea la mascota en vez de devolver 404 (DEF-API-03)').to.eql(404);",
+                  "});",
+                  "// Limpieza del recurso que la API crea por error",
+                  "if (pm.response.code === 200) {",
+                  "  pm.sendRequest({ url: pm.variables.get('baseUrl') + '/pet/' + pm.collectionVariables.get('ghostPetId'), method: 'DELETE', header: { api_key: pm.variables.get('apiKey') || 'special-key' } }, () => {});",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{ghostPetId}},\n  \"name\": \"ghost\",\n  \"photoUrls\": [],\n  \"status\": \"sold\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet"
+              ]
+            },
+            "description": "Negativo: Swagger documenta `404 Pet not found`. **Falla: PUT se comporta como upsert y crea la mascota (DEF-API-03).**"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - GET /pet/findByStatus (buscar por estado)",
+      "description": "Búsqueda por estado.",
+      "item": [
+        {
+          "name": "TC-10 Buscar por status=sold incluye la mascota actualizada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve un array', () => pm.expect(body).to.be.an('array').that.is.not.empty);",
+                  "pm.test('Todos los resultados tienen status \"sold\"', () => {",
+                  "  const otros = body.filter(p => p.status !== 'sold');",
+                  "  pm.expect(otros, JSON.stringify(otros.slice(0, 3))).to.have.lengthOf(0);",
+                  "});",
+                  "pm.test('Incluye la mascota del flujo (actualizada en TC-07)', () => {",
+                  "  pm.expect(body.map(p => p.id)).to.include(Number(pm.collectionVariables.get('petId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/findByStatus?status=sold",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "findByStatus"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "sold"
+                }
+              ]
+            },
+            "description": "Camino feliz, encadenado con TC-07."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-11 Buscar por varios estados (available, pending)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Solo devuelve mascotas en los estados pedidos', () => {",
+                  "  const fuera = body.filter(p => !['available', 'pending'].includes(p.status));",
+                  "  pm.expect(fuera, JSON.stringify(fuera.slice(0, 3))).to.have.lengthOf(0);",
+                  "});",
+                  "pm.test('No incluye la mascota del flujo (está en \"sold\")', () => {",
+                  "  pm.expect(body.map(p => p.id)).to.not.include(Number(pm.collectionVariables.get('petId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/findByStatus?status=available&status=pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "findByStatus"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "available"
+                },
+                {
+                  "key": "status",
+                  "value": "pending"
+                }
+              ]
+            },
+            "description": "Borde: el parámetro admite múltiples valores (`collectionFormat: multi`)."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-12 [DEFECTO] Buscar con status inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 \"Invalid status value\" (contrato Swagger)', () => {",
+                  "  pm.expect(pm.response.code, 'La API responde 200 con [] (DEF-API-04)').to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/findByStatus?status=perdido",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "findByStatus"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "perdido"
+                }
+              ]
+            },
+            "description": "Negativo: valor fuera del enum. **Falla: responde 200 con un array vacío (DEF-API-04).**"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - POST /pet/{petId} (actualizar con form-data)",
+      "description": "Actualización parcial vía application/x-www-form-urlencoded.",
+      "item": [
+        {
+          "name": "TC-13 Actualizar nombre y estado vía formulario",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('formPetName', pm.collectionVariables.get('petName') + '-form');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve ApiResponse con el id actualizado', () => {",
+                  "  pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('apiResponseSchema')));",
+                  "  pm.expect(pm.response.json().message).to.eql(String(pm.collectionVariables.get('petId')));",
+                  "});",
+                  "pm.sendRequest({ url: pm.variables.get('baseUrl') + '/pet/' + pm.collectionVariables.get('petId'), method: 'GET', header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  pm.test('El cambio persiste (GET posterior)', () => {",
+                  "    pm.expect(res.json().name).to.eql(pm.collectionVariables.get('formPetName'));",
+                  "    pm.expect(res.json().status).to.eql('pending');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "name",
+                  "value": "{{formPetName}}"
+                },
+                {
+                  "key": "status",
+                  "value": "pending"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{petId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "{{petId}}"
+              ]
+            },
+            "description": "Camino feliz."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-14 Actualizar vía formulario una mascota inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "name",
+                  "value": "ghost"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{nonExistentPetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "{{nonExistentPetId}}"
+              ]
+            },
+            "description": "Negativo."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 - POST /pet/{petId}/uploadImage (subir imagen)",
+      "description": "Carga de imagen (multipart/form-data). Requiere el archivo `files/pet.png`: en Postman, ubicar la carpeta `postman/` como Working Directory (Settings → General) o volver a seleccionar el archivo.",
+      "item": [
+        {
+          "name": "TC-15 Subir imagen válida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Confirma la carga con metadata y nombre de archivo', () => {",
+                  "  pm.expect(body.message).to.include('additionalMetadata: qa-challenge');",
+                  "  pm.expect(body.message).to.match(/File uploaded to .*pet\\.png, \\d+ bytes/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "additionalMetadata",
+                  "value": "qa-challenge",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "files/pet.png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{petId}}/uploadImage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "{{petId}}",
+                "uploadImage"
+              ]
+            },
+            "description": "Camino feliz."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-16 [DEFECTO] Subir imagen sin archivo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Error de cliente 4xx, no error de servidor', () => {",
+                  "  pm.expect(pm.response.code, 'La API responde 500 con una página HTML de Jetty (DEF-API-05)').to.be.within(400, 499);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "additionalMetadata",
+                  "value": "sin-archivo",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{petId}}/uploadImage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "{{petId}}",
+                "uploadImage"
+              ]
+            },
+            "description": "Negativo. **Falla: responde 500 Internal Server Error en HTML (DEF-API-05).**"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07 - DELETE /pet/{petId} (borrar mascota)",
+      "description": "Baja de la mascota del flujo.",
+      "item": [
+        {
+          "name": "TC-17 Borrar mascota existente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve el id borrado', () => pm.expect(pm.response.json().message).to.eql(String(pm.collectionVariables.get('petId'))));",
+                  "pm.sendRequest({ url: pm.variables.get('baseUrl') + '/pet/' + pm.collectionVariables.get('petId'), method: 'GET', header: { Accept: 'application/json' } }, (err, res) => {",
+                  "  pm.test('La mascota ya no existe (GET posterior = 404)', () => pm.expect(res.code).to.eql(404));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "api_key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{petId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "{{petId}}"
+              ]
+            },
+            "description": "Camino feliz + verificación del borrado."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-18 Borrar mascota ya borrada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 (idempotencia: borrar de nuevo no afecta nada)', () => pm.response.to.have.status(404));",
+                  "pm.collectionVariables.unset('ghostPetId');",
+                  "pm.collectionVariables.unset('nonExistentPetId');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "api_key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/{{petId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "{{petId}}"
+              ]
+            },
+            "description": "Negativo, encadenado con TC-17. Observación: el 404 llega sin body (a diferencia del resto de los errores, que devuelven ApiResponse). Al final se limpian las variables auxiliares."
+          },
+          "response": []
+        },
+        {
+          "name": "TC-19 [DEFECTO] Borrar con id no numérico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 \"Invalid ID supplied\" (contrato Swagger)', () => {",
+                  "  pm.expect(pm.response.code, 'La API responde 404 (DEF-API-02)').to.eql(400);",
+                  "});",
+                  "pm.test('No expone detalles internos (excepciones Java) en el mensaje', () => {",
+                  "  pm.expect(pm.response.text()).to.not.include('java.lang');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "api_key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pet/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pet",
+                "abc"
+              ]
+            },
+            "description": "Negativo. **Falla: mismo defecto que TC-06 (DEF-API-02).**"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Challenge QA Engineer – Mateo Carrasco Muñoz</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1f2430; font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4px; color: #14213d; }
+  h2 { font-size: 15pt; color: #14213d; border-bottom: 2px solid #2f6fed; padding-bottom: 4px; margin: 26px 0 10px; break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #14213d; margin: 18px 0 6px; break-after: avoid; }
+  p { margin: 5px 0 8px; }
+  .subtitle { color: #5a6275; margin-bottom: 14px; }
+  .meta { display: grid; grid-template-columns: 150px 1fr; gap: 3px 10px; font-size: 9.6pt; background: #f4f6fb; border: 1px solid #dde3f0; border-radius: 6px; padding: 10px 14px; }
+  .meta b { color: #14213d; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 8.9pt; break-inside: auto; }
+  th, td { border: 1px solid #d6dbe6; padding: 4px 6px; vertical-align: top; text-align: left; }
+  th { background: #e9eef8; color: #14213d; font-weight: 600; }
+  tr { break-inside: avoid; }
+  code { font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 8.6pt; background: #f1f3f7; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, Menlo, monospace; font-size: 8.4pt; background: #f6f8fb; border: 1px solid #dde3f0; border-radius: 5px; padding: 8px 10px; white-space: pre-wrap; margin: 6px 0 10px; break-inside: avoid; }
+  .tag { display: inline-block; font-size: 7.8pt; font-weight: 600; padding: 0 6px; border-radius: 9px; white-space: nowrap; }
+  .alta { background: #fde2e1; color: #a1251b; } .media { background: #fff1d6; color: #8a5a00; } .baja { background: #e3f4e6; color: #22662f; }
+  .ok { color: #22662f; font-weight: 600; } .ko { color: #a1251b; font-weight: 600; }
+  .note { background: #f4f6fb; border-left: 4px solid #2f6fed; padding: 7px 10px; margin: 8px 0 12px; font-size: 9.4pt; break-inside: avoid; }
+  .warn { border-left-color: #d9822b; background: #fff7ec; }
+  img { max-width: 100%; border: 1px solid #d6dbe6; border-radius: 4px; }
+  figure { margin: 8px 0 14px; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 8.6pt; color: #5a6275; margin-top: 3px; }
+  .pb { break-before: page; }
+  .bug { border: 1px solid #d6dbe6; border-radius: 6px; padding: 10px 12px; margin: 10px 0 14px; }
+  .bug h3 { margin-top: 0; }
+  .bug table td:first-child { width: 150px; font-weight: 600; background: #f8f9fc; }
+  ol, ul { margin: 4px 0 8px; padding-left: 20px; } li { margin: 1px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .toc li { margin: 2px 0; }
+  table.xray { table-layout: fixed; font-size: 8.3pt; }
+  table.xray td { word-wrap: break-word; }
+  table.xray .tag { font-size: 7pt; padding: 0 3px; }
+</style>
+</head>
+<body>
+
+<h1>Challenge QA Engineer</h1>
+<div class="subtitle">Conexa · Entrega técnica · Mateo Carrasco Muñoz</div>
+
+<div class="meta">
+  <b>Candidato/a</b><span>Mateo Carrasco Muñoz</span>
+  <b>Fecha de ejecución</b><span>13/12/2026</span>
+  <b>Repositorio (Parte 2)</b><span>https://github.com/MateoCarrascoMunoz/qa-automation-playwright-postman</span>
+  <b>Colección Postman</b><span><code>postman/challenge-api.postman_collection.json</code> + entorno <code>PetStore.postman_environment.json</code></span>
+  <b>Entorno de prueba</b><span>Chromium (Playwright 1.63), Linux, Node 22 · Newman 6.2 · sitios públicos petstore.swagger.io y demoblaze.com</span>
+</div>
+
+<h3>Contenido</h3>
+<ol class="toc">
+  <li>Resumen de hallazgos</li>
+  <li>Parte 1 – API Testing (Postman sobre PetStore <code>/pet</code>)</li>
+  <li>Parte 2 – Automatización E2E (Playwright sobre Demoblaze)</li>
+  <li>Parte 3 – QA + IA (flujo de compra de Demoblaze)</li>
+</ol>
+
+<h2>1. Resumen de hallazgos</h2>
+<table>
+  <tr><th style="width:90px">ID</th><th>Hallazgo</th><th style="width:70px">Severidad</th><th style="width:105px">Detectado en</th></tr>
+  <tr><td>BUG-E2E-01</td><td>Si se entra a Demoblaze sin pasar por la home, se usa un carrito anónimo <b>compartido entre todos los usuarios</b>: se ven y se compran productos de terceros, y comprar vacía el carrito de todos.</td><td><span class="tag alta">Alta</span></td><td>Parte 3 (manual)</td></tr>
+  <tr><td>BUG-E2E-02</td><td>La fecha de la confirmación de compra muestra el mes anterior (13/11/2026 en lugar de 13/12/2026).</td><td><span class="tag media">Media</span></td><td>Parte 3 + test E2E</td></tr>
+  <tr><td>OBS-E2E-01</td><td>El formulario Place Order no valida tarjeta, mes ni año (acepta <code>abcd</code> / <code>99</code> / <code>abc</code>).</td><td><span class="tag media">Media</span></td><td>Parte 3</td></tr>
+  <tr><td>OBS-E2E-02</td><td>Se puede "comprar" con el carrito vacío (confirmación con <code>Amount: 0 USD</code>).</td><td><span class="tag baja">Baja</span></td><td>Parte 3</td></tr>
+  <tr><td>DEF-API-01…05</td><td>5 incumplimientos del contrato Swagger en <code>/pet</code>: validación de campos obligatorios, ids no numéricos (con fuga de excepción Java), PUT como upsert, enum de status y 500 en uploadImage.</td><td><span class="tag media">Media</span></td><td>Parte 1</td></tr>
+</table>
+
+<!-- ============================ PARTE 1 ============================ -->
+<h2 class="pb">2. Parte 1 – API Testing (Postman · PetStore <code>/pet</code>)</h2>
+
+<h3>2.1 Enfoque</h3>
+<ul>
+  <li><b>Colección:</b> "Challenge – API – Mateo Carrasco Muñoz", con <b>19 casos sobre los 7 endpoints</b> de <code>/pet</code> (máximo 3 por endpoint). <code>GET /pet/findByTags</code> quedó fuera porque Swagger lo marca como <i>deprecated</i>.</li>
+  <li><b>Criterio de selección:</b> por endpoint, un camino feliz y los negativos o bordes de mayor riesgo: datos obligatorios, tipos inválidos, recursos inexistentes, valores fuera del enum.</li>
+  <li><b>Oráculo:</b> el resultado esperado sale del <b>contrato Swagger</b>, no de lo que hace la API. Si la API no lo cumple, el caso falla y se documenta como defecto (marcado <code>[DEFECTO]</code> en el nombre).</li>
+  <li><b>Flujo encadenado:</b> el <code>petId</code> se genera en el pre-request de TC-01, único por ejecución porque el sandbox es compartido, y se reutiliza: crear → consultar → actualizar → buscar → editar por form → subir imagen → borrar → verificar.</li>
+</ul>
+
+<h3>2.2 Funcionalidades de Postman utilizadas</h3>
+<table>
+  <tr><th style="width:190px">Funcionalidad</th><th>Uso</th></tr>
+  <tr><td>Variables de entorno y colección</td><td><code>baseUrl</code>, <code>apiKey</code> (tipo secret) y <code>maxResponseTimeMs</code> en el entorno; <code>petId</code>, <code>petName</code> y los schemas en la colección.</td></tr>
+  <tr><td>Pre-request scripts</td><td>Generación del id único y de los datos aleatorios (<code>{{$randomFirstName}}</code>, <code>{{$randomAnimal}}</code>, lodash <code>_.random</code>).</td></tr>
+  <tr><td>Scripts a nivel colección</td><td>Aserciones comunes a todas las requests: tiempo de respuesta y <code>Content-Type</code> JSON (se saltea con <code>pm.test.skip</code> si no hay body).</td></tr>
+  <tr><td>JSON Schema</td><td><code>pm.response.to.have.jsonSchema()</code> con los modelos <code>Pet</code> y <code>ApiResponse</code> de Swagger.</td></tr>
+  <tr><td><code>pm.sendRequest</code></td><td>Verifica la persistencia (GET después de PUT, form y DELETE) y limpia lo que la API crea por error en los casos negativos.</td></tr>
+  <tr><td>Body raw / urlencoded / form-data</td><td>JSON para <code>POST</code>/<code>PUT</code>, <code>x-www-form-urlencoded</code> para <code>POST /pet/{id}</code> y <code>multipart</code> con archivo para <code>uploadImage</code>.</td></tr>
+  <tr><td>Mensajes de aserción</td><td>Cada aserción de defecto lleva su ID (<code>expect(x, 'DEF-API-03')</code>), así el reporte se lee solo.</td></tr>
+  <tr><td>Newman + htmlextra</td><td><code>npm run test:api</code> corre la colección por consola y en GitHub Actions, con un reporte HTML como artefacto.</td></tr>
+</table>
+
+<h3>2.3 Casos de prueba</h3>
+<table>
+  <tr><th style="width:44px">ID</th><th style="width:150px">Endpoint</th><th>Caso</th><th>Esperado (contrato)</th><th style="width:70px">Resultado</th></tr>
+  <tr><td>TC-01</td><td>POST /pet</td><td>Alta con datos válidos</td><td>200, schema Pet, datos iguales a los enviados</td><td class="ok">OK</td></tr>
+  <tr><td>TC-02</td><td>POST /pet</td><td>JSON malformado</td><td>400/405 con ApiResponse</td><td class="ok">OK</td></tr>
+  <tr><td>TC-03</td><td>POST /pet</td><td>Sin <code>name</code> ni <code>photoUrls</code> (requeridos)</td><td>405 Invalid input</td><td class="ko">FALLA · DEF-API-01</td></tr>
+  <tr><td>TC-04</td><td>GET /pet/{petId}</td><td>Mascota existente</td><td>200, coincide con TC-01</td><td class="ok">OK</td></tr>
+  <tr><td>TC-05</td><td>GET /pet/{petId}</td><td>Id inexistente</td><td>404 "Pet not found"</td><td class="ok">OK</td></tr>
+  <tr><td>TC-06</td><td>GET /pet/{petId}</td><td>Id no numérico (<code>abc</code>)</td><td>400 Invalid ID, sin detalles internos</td><td class="ko">FALLA · DEF-API-02</td></tr>
+  <tr><td>TC-07</td><td>PUT /pet</td><td>Cambiar nombre y status a <code>sold</code></td><td>200 + persiste en un GET posterior</td><td class="ok">OK</td></tr>
+  <tr><td>TC-08</td><td>PUT /pet</td><td>JSON malformado</td><td>400/405</td><td class="ok">OK</td></tr>
+  <tr><td>TC-09</td><td>PUT /pet</td><td>Id inexistente</td><td>404 Pet not found</td><td class="ko">FALLA · DEF-API-03</td></tr>
+  <tr><td>TC-10</td><td>GET findByStatus</td><td><code>status=sold</code></td><td>200, todos <code>sold</code>, incluye la mascota del flujo</td><td class="ok">OK</td></tr>
+  <tr><td>TC-11</td><td>GET findByStatus</td><td>Varios estados (<code>available</code>, <code>pending</code>)</td><td>Solo estados pedidos, no incluye la mascota <code>sold</code></td><td class="ok">OK</td></tr>
+  <tr><td>TC-12</td><td>GET findByStatus</td><td>Estado fuera del enum</td><td>400 Invalid status value</td><td class="ko">FALLA · DEF-API-04</td></tr>
+  <tr><td>TC-13</td><td>POST /pet/{petId}</td><td>Actualizar por form-urlencoded</td><td>200 + persiste en un GET posterior</td><td class="ok">OK</td></tr>
+  <tr><td>TC-14</td><td>POST /pet/{petId}</td><td>Id inexistente</td><td>404</td><td class="ok">OK</td></tr>
+  <tr><td>TC-15</td><td>POST …/uploadImage</td><td>Imagen PNG + metadata</td><td>200, confirma archivo y metadata</td><td class="ok">OK</td></tr>
+  <tr><td>TC-16</td><td>POST …/uploadImage</td><td>Sin archivo</td><td>4xx JSON</td><td class="ko">FALLA · DEF-API-05</td></tr>
+  <tr><td>TC-17</td><td>DELETE /pet/{petId}</td><td>Borrar mascota existente</td><td>200 + un GET posterior da 404</td><td class="ok">OK</td></tr>
+  <tr><td>TC-18</td><td>DELETE /pet/{petId}</td><td>Borrar de nuevo</td><td>404</td><td class="ok">OK</td></tr>
+  <tr><td>TC-19</td><td>DELETE /pet/{petId}</td><td>Id no numérico</td><td>400 Invalid ID</td><td class="ko">FALLA · DEF-API-02</td></tr>
+</table>
+<p><b>Ejecución (Newman, 13/12/2026):</b> 24 requests (incluidas las de <code>pm.sendRequest</code>) y 79 aserciones: <b>70 OK y 9 fallidas</b>. Las 9 fallas corresponden a los 5 defectos de abajo; no hubo fallas inesperadas. Tiempo de respuesta promedio: 280 ms.</p>
+
+<h3>2.4 Defectos de la API</h3>
+<table>
+  <tr><th style="width:80px">ID</th><th>Request</th><th>Esperado (Swagger)</th><th>Obtenido</th></tr>
+  <tr><td>DEF-API-01</td><td><code>POST /pet</code> con <code>{"status":"available"}</code></td><td>405 Invalid input (<code>name</code> y <code>photoUrls</code> son requeridos)</td><td>200: crea una mascota sin nombre y con un id autogenerado</td></tr>
+  <tr><td>DEF-API-02</td><td><code>GET</code> / <code>DELETE /pet/abc</code></td><td>400 Invalid ID supplied</td><td>404 con <code>"java.lang.NumberFormatException: For input string: \"abc\""</code>: código incorrecto y <b>fuga de detalles de implementación</b></td></tr>
+  <tr><td>DEF-API-03</td><td><code>PUT /pet</code> con un id inexistente</td><td>404 Pet not found</td><td>200: crea la mascota (se comporta como upsert)</td></tr>
+  <tr><td>DEF-API-04</td><td><code>GET /pet/findByStatus?status=perdido</code></td><td>400 Invalid status value</td><td>200 con <code>[]</code></td></tr>
+  <tr><td>DEF-API-05</td><td><code>POST /pet/{id}/uploadImage</code> sin <code>file</code></td><td>Error de cliente 4xx en JSON</td><td>500 Internal Server Error con una página HTML de Jetty</td></tr>
+</table>
+<div class="note">Observación menor: <code>DELETE</code> sobre un id ya borrado devuelve 404 <b>sin body</b>, mientras que el resto de los errores devuelve <code>ApiResponse</code>. Lo detectó la aserción común de <code>Content-Type</code> en la primera corrida y la ajusté para que se saltee cuando no hay body.</div>
+
+<!-- ============================ PARTE 2 ============================ -->
+<h2 class="pb">3. Parte 2 – Automatización E2E (Opción A · Playwright + TypeScript)</h2>
+<p><b>Repositorio:</b> https://github.com/MateoCarrascoMunoz/qa-automation-playwright-postman (el README tiene la instalación, los comandos, la estructura y las decisiones).</p>
+<p><b>Flujo automatizado:</b> compra como usuario anónimo. Home → detalle de producto → <i>Add to cart</i> → <i>Cart</i> → <i>Place Order</i> → <i>Purchase</i> → confirmación → vuelta a la home con el carrito vacío.</p>
+
+<h3>3.1 Por qué la opción A</h3>
+<p>Es el mismo flujo que se analiza en la Parte 3, así que la automatización, los casos de prueba y los bugs quedan alineados. Además, Demoblaze tiene particularidades que hacen interesante la automatización: alerts nativos sincrónicos y asincrónicos, un modal de Bootstrap, SweetAlert con animaciones y un carrito que carga cada fila con una request separada.</p>
+
+<h3>3.2 Estructura y diseño</h3>
+<pre>src/pages/        Page Objects: HomePage, ProductPage, CartPage, PlaceOrderModal, ConfirmationDialog
+src/data/         Datos y escenarios de compra (data-driven)
+src/fixtures/     Fixtures: Page Objects + monitor automático de errores JS/API
+src/utils/        monitors.ts
+tests/e2e/        purchase.spec.ts
+.github/workflows CI: typecheck + lint + E2E (Chromium y Firefox) + Newman, con reportes como artefactos</pre>
+<table>
+  <tr><th style="width:190px">Práctica</th><th>Detalle</th></tr>
+  <tr><td>Page Object Model + fixtures</td><td>Los specs no tienen selectores y cada página se inyecta como fixture.</td></tr>
+  <tr><td>Data-driven</td><td>Los escenarios "un producto" y "varios productos" salen de <code>purchaseScenarios</code>.</td></tr>
+  <tr><td>Qué regresión previene</td><td>Cada test lleva una anotación <code>previene</code> visible en el reporte (p. ej. "que el monto cobrado no coincida con lo que eligió el usuario").</td></tr>
+  <tr><td>Monitor de errores</td><td>Fixture automática: el test falla si durante el flujo hay una excepción JS del sitio o una respuesta 4xx/5xx de <code>api.demoblaze.com</code>, y adjunta el detalle al reporte.</td></tr>
+  <tr><td>Lint</td><td>ESLint + <code>eslint-plugin-playwright</code> en CI: bloquea <code>waitForTimeout</code>, <code>force</code>, <code>networkidle</code> y tests sin aserciones.</td></tr>
+  <tr><td><code>test.step</code> y tags</td><td>El reporte muestra el flujo paso a paso. Tags <code>@smoke</code>, <code>@regression</code>, <code>@negative</code> y <code>@known-bug</code> para filtrar con <code>--grep</code>.</td></tr>
+  <tr><td>Esperas por estado</td><td>Sin <code>waitForTimeout</code>: se espera <code>POST /addtocart</code>, la cantidad de filas del carrito y la clase <code>visible</code> de SweetAlert.</td></tr>
+  <tr><td>Defecto conocido</td><td>El test de la fecha usa <code>test.fail()</code> con una anotación al BUG-E2E-02: la suite queda en verde mientras el bug exista y avisa cuando se corrija.</td></tr>
+  <tr><td>Aislamiento</td><td>Cada test usa un contexto nuevo y entra por la home para tener su propia cookie de carrito (mitiga el BUG-E2E-01).</td></tr>
+  <tr><td>Evidencia</td><td>Trace, video y screenshot solo en los fallos. La pantalla de confirmación se adjunta siempre al reporte.</td></tr>
+  <tr><td>Ruido de red</td><td>Se bloquea <code>hls.demoblaze.com</code> (video del carrusel), que no es parte del flujo.</td></tr>
+</table>
+
+<h3>3.3 Tests y resultado</h3>
+<table>
+  <tr><th>Test</th><th>Valida</th></tr>
+  <tr><td>Compra exitosa de un producto</td><td>Alert "Product added" y request 2xx · producto y precio en el carrito · total del carrito = total del modal = <i>Amount</i> · tarjeta y nombre en la confirmación · redirección y carrito vacío</td></tr>
+  <tr><td>Compra exitosa de varios productos (teléfono + notebook)</td><td>Lo mismo, con la suma de los precios</td></tr>
+  <tr><td>No permite comprar sin Name y Credit card</td><td>Alert "Please fill out Name and Creditcard.", el modal sigue abierto, no hay confirmación y el producto sigue en el carrito</td></tr>
+  <tr><td>La fecha de la confirmación es la fecha actual</td><td>Falla esperada (<code>test.fail</code>) por el BUG-E2E-02</td></tr>
+</table>
+<figure><img src="img/playwright-report.png" style="width:88%"><figcaption>Reporte HTML de Playwright: 4/4 en Chromium (el cuarto es una falla esperada). Además se corrió la suite 3 veces seguidas (12/12) para descartar flakiness.</figcaption></figure>
+
+<h3>3.4 Problemas que resolví al automatizar</h3>
+<ul>
+  <li><b>Alert sincrónico:</b> el alert de validación se dispara dentro del <code>onclick</code>. Esperarlo con <code>waitForEvent</code> después del click bloqueaba la acción, así que se acepta dentro de un handler <code>page.once('dialog')</code>.</li>
+  <li><b>SweetAlert:</b> si se hace click en <i>OK</i> antes de que termine la animación de apertura, el diálogo se cierra <b>sin</b> redirigir a la home. Por eso <code>waitForOpen()</code> espera la clase <code>visible</code> en lugar de usar un sleep. Es la única aserción sobre una clase CSS del proyecto: está encapsulada en el Page Object y documentada como excepción, porque la librería no expone otro estado.</li>
+  <li><b>Carga lenta del carrito (flakiness de entorno):</b> un test falló 1 de cada 5 corridas. El trace mostró que el servidor sí devolvía el producto, pero cada request tardaba ~5 s y el carrito se arma con requests en serie (<code>/viewcart</code> + un <code>/view</code> por producto), lo que superaba el timeout de 10 s. Se corrigió esperando la respuesta de <code>/viewcart</code> y con un timeout acotado a esa carga (no con sleeps ni retries). De paso apareció un falso positivo: "carrito vacío" podía pasar antes de que el carrito cargara; ahora se espera la respuesta del backend antes de contar filas. Verificado con 3 repeticiones de la suite (12/12).</li>
+</ul>
+
+<!-- ============================ PARTE 3 ============================ -->
+<h2 class="pb">4. Parte 3 – QA + IA (flujo de compra de Demoblaze)</h2>
+
+<h3>4.1 Herramienta y método</h3>
+<ul>
+  <li><b>Herramienta de IA:</b> Claude (Anthropic), usado como asistente conversacional y de código.</li>
+  <li><b>Método:</b> (1) le pedí a la IA los casos sin darle información del sitio, para ver qué suponía; (2) ejecuté el flujo a mano y con DevTools, y leí el código del sitio (<code>js/cart.js</code>); (3) contrasté cada caso propuesto contra lo observado; (4) le pedí a la IA que redactara los bugs a partir de <b>mis</b> observaciones y evidencia; (5) revisé la redacción contra lo que realmente pasó.</li>
+</ul>
+
+<h3>4.2 Prompts principales</h3>
+<pre><b>P1 – Generación de casos</b>
+Actuá como QA Engineer senior. Generá casos de prueba funcionales para el flujo de compra de
+https://www.demoblaze.com: agregar un producto al carrito → Place Order → confirmación.
+Incluí casos positivos, negativos y de regresión. Formato Xray: ID, título, precondiciones,
+pasos, resultado esperado, prioridad y tipo.
+
+<b>P2 – Ajuste con evidencia</b>
+Estas son mis observaciones al ejecutar el flujo [lista de comportamientos observados].
+Revisá tus casos: marcá cuáles asumen funcionalidades que el sitio no tiene, unificá los
+redundantes y dejá entre 6 y 8 casos priorizados por riesgo.
+
+<b>P3 – Redacción de bugs</b>
+Redactá un reporte de bug con: título, entorno, precondiciones, pasos para reproducir,
+resultado esperado, resultado obtenido, severidad, prioridad y evidencia. Usá SOLO estos
+datos observados: [pasos, valores y capturas reales]. No agregues comportamientos que
+no estén en la evidencia.</pre>
+
+<h3>4.3 Revisión crítica de lo que generó la IA</h3>
+<p>Con el prompt P1, la IA propuso <b>11 casos</b>. Esta es la decisión sobre cada uno:</p>
+<table>
+  <tr><th style="width:24px">#</th><th style="width:200px">Caso propuesto por la IA</th><th style="width:72px">Decisión</th><th>Motivo</th></tr>
+  <tr><td>1</td><td>Compra exitosa de un producto</td><td class="ok">Se mantiene</td><td>Camino feliz. Le agregué que el <i>Amount</i> de la confirmación coincida con el carrito y la poscondición de carrito vacío (→ CP-01).</td></tr>
+  <tr><td>2</td><td>Compra de varios productos con el total correcto</td><td class="ok">Corregido</td><td>La IA solo validaba el total del carrito. Agregué la consistencia entre carrito, modal y confirmación, que es donde el sitio calcula el total por separado (→ CP-02).</td></tr>
+  <tr><td>3</td><td>Campos vacíos: "se muestra un mensaje de error debajo de cada campo obligatorio"</td><td class="ok">Corregido</td><td><b>Alucinación:</b> el sitio no tiene validación por campo, solo un alert nativo para Name y Credit card. Country, City, Month y Year no son obligatorios (→ CP-03).</td></tr>
+  <tr><td>4</td><td>Tarjeta inválida: "valida 16 dígitos y algoritmo de Luhn"</td><td class="ok">Corregido</td><td><b>Alucinación:</b> no existe esa validación, el sitio acepta <code>abcd</code>. Lo mantuve como caso negativo porque es un riesgo real, con el resultado esperado según buenas prácticas (→ CP-04, OBS-E2E-01).</td></tr>
+  <tr><td>5</td><td>Tarjeta vencida rechazada</td><td class="ko">Unificado</td><td>Mismo riesgo que el #4 (mes y año no se validan). Se unificó en CP-04 para no duplicar.</td></tr>
+  <tr><td>6</td><td>"El usuario debe iniciar sesión antes de comprar"</td><td class="ko">Descartado</td><td><b>Supuesto falso:</b> Demoblaze permite comprar como anónimo. El caso no aplica al flujo pedido.</td></tr>
+  <tr><td>7</td><td>Modificar la cantidad de un producto en el carrito</td><td class="ko">Descartado</td><td><b>Alucinación:</b> el carrito no tiene campo de cantidad (solo <i>Delete</i>; para sumar unidades se agrega de nuevo).</td></tr>
+  <tr><td>8</td><td>Se envía un email de confirmación</td><td class="ko">Descartado</td><td><b>Alucinación:</b> el formulario no pide email y no hay ninguna request de orden al backend. El Id de compra se genera en el navegador con <code>Math.random()</code>.</td></tr>
+  <tr><td>9</td><td>Botón Place Order deshabilitado con el carrito vacío</td><td class="ok">Corregido</td><td>El supuesto era incorrecto (el botón está habilitado y permite comprar con <i>Amount: 0</i>), pero el riesgo es válido. Lo reescribí con el comportamiento esperado (→ CP-05, OBS-E2E-02).</td></tr>
+  <tr><td>10</td><td>Eliminar un producto actualiza el total</td><td class="ko">Descartado</td><td>Es válido pero queda fuera del alcance pedido (agregar → Place Order → confirmación). Se priorizaron casos del flujo.</td></tr>
+  <tr><td>11</td><td>El carrito persiste al recargar la página</td><td class="ko">Descartado</td><td>Es de bajo valor frente a los riesgos encontrados y lo cubre indirectamente CP-08.</td></tr>
+</table>
+<p><b>Agregados a mano</b> (la IA no los propuso):</p>
+<ul>
+  <li><b>CP-06 Poscondición:</b> al confirmar, redirige a la home y el carrito queda vacío. La IA terminaba los casos en el mensaje de "Thank you".</li>
+  <li><b>CP-07 Datos de la confirmación:</b> Id, Amount, Card, Name y <b>fecha = hoy</b>. Así encontré el BUG-E2E-02.</li>
+  <li><b>CP-08 Aislamiento del carrito entre sesiones:</b> salió de ver productos que yo no había agregado al entrar directo a <code>cart.html</code>. Así encontré el BUG-E2E-01, el más grave del flujo.</li>
+</ul>
+
+<h3 class="pb">4.4 Casos de prueba finales (formato Xray)</h3>
+<table class="xray">
+  <colgroup><col style="width:6%"><col style="width:13%"><col style="width:14%"><col style="width:27%"><col style="width:25%"><col style="width:6%"><col style="width:9%"></colgroup>
+  <tr><th>ID</th><th>Título</th><th>Precondiciones</th><th>Pasos</th><th>Resultado esperado</th><th>Prior.</th><th>Tipo</th></tr>
+  <tr><td>CP-01</td><td>Compra exitosa de un producto</td><td>Sesión nueva iniciada en la home. Carrito vacío.</td><td>1. Abrir "Samsung galaxy s6".<br>2. Clic en <i>Add to cart</i> y aceptar el alert.<br>3. Ir a <i>Cart</i>.<br>4. Clic en <i>Place Order</i>.<br>5. Completar Name="QA Challenge" y Credit card="4111111111111111".<br>6. Clic en <i>Purchase</i>.</td><td>Alert "Product added". El carrito muestra 1 fila (Samsung galaxy s6, 360) y Total 360. El modal muestra "Total: 360". Aparece "Thank you for your purchase!" con Amount 360 USD, la tarjeta y el nombre ingresados.</td><td><span class="tag alta">Alta</span></td><td>Funcional</td></tr>
+  <tr><td>CP-02</td><td>Compra de varios productos: total consistente</td><td>Sesión nueva iniciada en la home.</td><td>1. Agregar "Nokia lumia 1520" (820).<br>2. Agregar "Sony vaio i5" (790).<br>3. Ir a <i>Cart</i> → <i>Place Order</i>.<br>4. Completar Name y Credit card → <i>Purchase</i>.</td><td>El carrito muestra las 2 filas y Total 1610. El modal muestra "Total: 1610". La confirmación muestra Amount 1610 USD.</td><td><span class="tag alta">Alta</span></td><td>Funcional</td></tr>
+  <tr><td>CP-03</td><td>Name y Credit card obligatorios</td><td>Carrito con 1 producto. Modal Place Order abierto.</td><td>1. Dejar Name y Credit card vacíos (completar Country/City).<br>2. Clic en <i>Purchase</i>.<br>3. Repetir con solo Name vacío y con solo Credit card vacío.</td><td>En cada intento aparece el alert "Please fill out Name and Creditcard.". No hay confirmación, el modal sigue abierto y el carrito no cambia.</td><td><span class="tag alta">Alta</span></td><td>Negativo</td></tr>
+  <tr><td>CP-04</td><td>Datos de tarjeta con formato inválido</td><td>Carrito con 1 producto. Modal Place Order abierto.</td><td>1. Name="QA Challenge", Credit card="abcd", Month="99", Year="abc".<br>2. Clic en <i>Purchase</i>.</td><td>La compra se rechaza con un mensaje que indica los campos inválidos.<br><i>Obtenido: la compra se confirma → OBS-E2E-01.</i></td><td><span class="tag media">Media</span></td><td>Negativo</td></tr>
+  <tr><td>CP-05</td><td>Compra con el carrito vacío</td><td>Sesión nueva iniciada en la home. Carrito vacío.</td><td>1. Ir a <i>Cart</i>.<br>2. Clic en <i>Place Order</i>.<br>3. Completar Name y Credit card → <i>Purchase</i>.</td><td>No se puede confirmar una compra sin productos (botón deshabilitado o mensaje).<br><i>Obtenido: confirma con Amount 0 USD → OBS-E2E-02.</i></td><td><span class="tag baja">Baja</span></td><td>Negativo</td></tr>
+  <tr><td>CP-06</td><td>Poscondición: redirección y carrito vacío</td><td>CP-01 ejecutado hasta la confirmación.</td><td>1. Clic en <i>OK</i> en la confirmación.<br>2. Ir a <i>Cart</i>.</td><td>Redirige a <code>index.html</code>. El carrito no tiene filas y el total está vacío.</td><td><span class="tag alta">Alta</span></td><td>Regresión</td></tr>
+  <tr><td>CP-07</td><td>Datos de la confirmación</td><td>CP-01 ejecutado hasta la confirmación. Fecha del equipo conocida.</td><td>1. Leer Id, Amount, Card Number, Name y Date de la confirmación.</td><td>Id numérico. Amount = total del carrito. Card y Name iguales a los ingresados. Date = fecha actual (d/m/aaaa).<br><i>Obtenido: la fecha muestra el mes anterior → BUG-E2E-02.</i></td><td><span class="tag media">Media</span></td><td>Funcional</td></tr>
+  <tr><td>CP-08</td><td>Aislamiento del carrito entre sesiones</td><td>Navegador sin cookies de demoblaze.com (ventana de incógnito nueva).</td><td>1. Abrir directamente <code>https://www.demoblaze.com/cart.html</code> (sin pasar por la home).<br>2. Observar el carrito.</td><td>El carrito de una sesión nueva está vacío y solo muestra lo que agregó el usuario.<br><i>Obtenido: muestra decenas de productos de otros usuarios → BUG-E2E-01.</i></td><td><span class="tag alta">Alta</span></td><td>Regresión</td></tr>
+</table>
+
+<h3 class="pb">4.5 Reporte de bugs</h3>
+
+<div class="bug">
+<h3>BUG-E2E-01 · El carrito de un usuario anónimo muestra y compra productos de otros usuarios si se entra sin pasar por la home</h3>
+<table>
+  <tr><td>Severidad / Prioridad</td><td><span class="tag alta">Alta</span> / <span class="tag alta">Alta</span>: expone la actividad de otros usuarios (privacidad), cobra productos que el usuario no eligió y al comprar vacía el carrito de todos.</td></tr>
+  <tr><td>Entorno</td><td>https://www.demoblaze.com · Chromium (Playwright 1.63) · 13/12/2026. También reproducible en una ventana de incógnito de Chrome.</td></tr>
+  <tr><td>Precondiciones</td><td>Navegador sin cookies de demoblaze.com (sesión nueva o incógnito).</td></tr>
+  <tr><td>Pasos para reproducir</td><td>1. Abrir una ventana de incógnito.<br>2. Ir directo a <code>https://www.demoblaze.com/cart.html</code> (o a un producto, p. ej. <code>prod.html?idp_=1</code>, y luego a <i>Cart</i>).<br>3. Observar el contenido y el total del carrito.</td></tr>
+  <tr><td>Resultado esperado</td><td>El carrito de una sesión nueva está vacío.</td></tr>
+  <tr><td>Resultado obtenido</td><td>El carrito muestra <b>102 productos</b> que no agregó el usuario (principalmente "Samsung galaxy s6"), con <b>Total 49830</b>. En una ejecución anterior mostraba 99 productos y Total 48470: el contenido cambia porque lo comparten todos los visitantes anónimos. Si se completa la compra, se confirma con ese monto y se vacía el carrito compartido. Si en cambio se entra primero por la home, el carrito aparece vacío.</td></tr>
+  <tr><td>Análisis</td><td>La cookie <code>user</code> que identifica el carrito anónimo solo se genera en <code>index.html</code>. Sin ella, <code>cart.js</code> manda <code>{"cookie":""}</code> a <code>/viewcart</code>, <code>/addtocart</code> y <code>/deletecart</code>, y todas las sesiones sin cookie comparten el mismo carrito. Durante la ejecución también se vio que, con este carrito, el total del carrito, el del modal y el <i>Amount</i> de la confirmación no coincidían (35090 / 39130 / 47030), porque el contenido cambia mientras se compra.</td></tr>
+  <tr><td>Evidencia</td><td>Captura <code>bug01-carrito-compartido.png</code> (abajo) y requests a <code>api.demoblaze.com/viewcart</code> con <code>"cookie":""</code> en DevTools → Network.</td></tr>
+</table>
+<figure><img src="img/bug01-carrito-compartido.png" style="width:80%"><figcaption>Sesión nueva que entra directo a cart.html: productos de terceros, Total 49830.</figcaption></figure>
+</div>
+
+<div class="bug">
+<h3>BUG-E2E-02 · La fecha de la confirmación de compra muestra el mes anterior</h3>
+<table>
+  <tr><td>Severidad / Prioridad</td><td><span class="tag media">Media</span> / <span class="tag media">Media</span>: la fecha de la orden es incorrecta en el único comprobante que recibe el usuario.</td></tr>
+  <tr><td>Entorno</td><td>https://www.demoblaze.com · Chromium (Playwright 1.63) · fecha del equipo 13/12/2026.</td></tr>
+  <tr><td>Precondiciones</td><td>Carrito con al menos un producto.</td></tr>
+  <tr><td>Pasos para reproducir</td><td>1. Entrar a la home y agregar "Samsung galaxy s6" al carrito.<br>2. Ir a <i>Cart</i> → <i>Place Order</i>.<br>3. Completar Name y Credit card → <i>Purchase</i>.<br>4. Leer el campo <i>Date</i> de la confirmación.</td></tr>
+  <tr><td>Resultado esperado</td><td><code>Date: 13/12/2026</code> (fecha actual).</td></tr>
+  <tr><td>Resultado obtenido</td><td><code>Date: 13/11/2026</code>: el mes está corrido uno hacia atrás. Se repitió en todas las compras de la sesión. En enero mostraría el mes <b>0</b>.</td></tr>
+  <tr><td>Análisis</td><td>En <code>js/cart.js</code>, <code>purchaseOrder()</code> arma la fecha con <code>date.getMonth()</code>, que en JavaScript va de 0 a 11, sin sumarle 1.</td></tr>
+  <tr><td>Evidencia</td><td>Captura <code>bug02-fecha-confirmacion.png</code> (abajo) y el test automatizado <code>la fecha de la confirmación es la fecha actual</code> (marcado <code>test.fail</code>).</td></tr>
+</table>
+<figure><img src="img/bug02-fecha-confirmacion.png" style="width:72%"><figcaption>Confirmación del 13/12/2026 que muestra "Date: 13/11/2026". En la misma captura se ve OBS-E2E-01: tarjeta "abcd" aceptada.</figcaption></figure>
+</div>
+
+<div class="note">Además se observaron, sin reportarlos como bug principal, <b>OBS-E2E-01</b> (no se valida el formato de tarjeta, mes ni año: se aceptó <code>abcd</code> / <code>99</code> / <code>abc</code>) y <b>OBS-E2E-02</b> (compra confirmada con el carrito vacío, <code>Amount: 0 USD</code>). Por el alcance del sitio (demo sin pasarela de pago) pueden ser comportamiento "esperado" de una demo, pero en un e-commerce real serían defectos.</div>
+
+<h3 class="pb">4.6 Errores y alucinaciones de la IA, y cómo los corregí</h3>
+<table>
+  <tr><th style="width:190px">Error de la IA</th><th>Cómo se detectó</th><th>Corrección</th></tr>
+  <tr><td>Inventó funcionalidades: login obligatorio, campo de cantidad, email de confirmación, validación Luhn y validación por campo</td><td>Ejecución manual del flujo y lectura del formulario y de <code>cart.js</code></td><td>Casos descartados o reescritos según el comportamiento real (sección 4.3).</td></tr>
+  <tr><td>Supuso que Place Order está deshabilitado con el carrito vacío</td><td>Ejecución manual: el botón está habilitado y confirma con Amount 0</td><td>Se reescribió como negativo (CP-05) con evidencia (OBS-E2E-02).</td></tr>
+  <tr><td>No consideró la poscondición ni el aislamiento entre sesiones</td><td>Exploración manual: aparecieron productos ajenos en el carrito</td><td>Se agregaron CP-06 y CP-08 a mano, y de ahí salió el BUG-E2E-01.</td></tr>
+  <tr><td>Al automatizar, usó "Apple monitor 24" como producto de la home</td><td>El test falló por timeout: ese producto solo aparece en la categoría Monitors</td><td>Se cambió por "Sony vaio i5" (laptop), que sí está en la home.</td></tr>
+  <tr><td>Al automatizar, propuso esperar el alert de validación con <code>waitForEvent</code> después del click, y hacer click en OK apenas se ve la confirmación</td><td>Los tests quedaban colgados o no redirigían. Inspeccioné las clases de SweetAlert durante la ejecución</td><td>Handler <code>page.once('dialog')</code> y espera de la clase <code>visible</code> (sección 3.4).</td></tr>
+  <tr><td>En la colección API, asumió que todos los errores devuelven JSON</td><td>La aserción común falló en TC-18 (DELETE repetido = 404 sin body)</td><td>La aserción se saltea cuando no hay body y el comportamiento quedó documentado.</td></tr>
+</table>
+<p><b>Conclusión:</b> la IA sirvió para arrancar rápido (estructura de casos, redacción y código base), pero <b>todos los hallazgos relevantes salieron de ejecutar y observar</b>. Lo que propuso sin evidencia tenía errores en 6 de los 11 casos. El valor estuvo en usarla con datos reales y verificar cada afirmación.</p>
+
+</body>
+</html>

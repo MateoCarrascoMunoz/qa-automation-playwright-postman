@@ -1,0 +1,52 @@
+name: QA tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 11 * * 1-5' # smoke diario (los sitios son públicos y pueden cambiar)
+
+jobs:
+  e2e:
+    name: E2E - Playwright (Demoblaze)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium firefox
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+  api:
+    name: API - Newman (PetStore /pet)
+    runs-on: ubuntu-latest
+    # La colección valida el contrato Swagger: 5 defectos conocidos de la API hacen fallar
+    # 9 aserciones (ver README). El job se marca como "continue-on-error" para no bloquear
+    # el pipeline por defectos ya reportados; el reporte HTML queda como artefacto.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run test:api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newman-report
+          path: reports/
+          retention-days: 14

@@ -1,0 +1,33 @@
+{
+  "name": "qa-automation-playwright-postman",
+  "version": "1.0.0",
+  "description": "Challenge QA Engineer: API testing (Postman/Newman sobre PetStore) + E2E (Playwright sobre Demoblaze)",
+  "scripts": {
+    "test": "playwright test",
+    "test:e2e": "playwright test",
+    "test:e2e:chromium": "playwright test --project=chromium",
+    "test:e2e:headed": "playwright test --project=chromium --headed",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:api": "newman run postman/challenge-api.postman_collection.json -e postman/PetStore.postman_environment.json --working-dir postman --delay-request 200 -r cli,htmlextra --reporter-htmlextra-export reports/newman-report.html",
+    "report": "playwright show-report",
+    "typecheck": "tsc -p .",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^9.39.5",
+    "eslint-plugin-playwright": "^2.12.2",
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}
