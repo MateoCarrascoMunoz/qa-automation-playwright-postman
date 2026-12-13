@@ -248,30 +248,33 @@ no estén en la evidencia.</pre>
 <h3>BUG-E2E-01 · El carrito de un usuario anónimo muestra y compra productos de otros usuarios si se entra sin pasar por la home</h3>
 <table>
   <tr><td>Severidad / Prioridad</td><td><span class="tag alta">Alta</span> / <span class="tag alta">Alta</span>: expone la actividad de otros usuarios (privacidad), cobra productos que el usuario no eligió y al comprar vacía el carrito de todos.</td></tr>
-  <tr><td>Entorno</td><td>https://www.demoblaze.com · Chromium (Playwright 1.63) · 13/12/2026. También reproducible en una ventana de incógnito de Chrome.</td></tr>
+  <tr><td>Entorno</td><td>https://www.demoblaze.com · Chrome en ventana de incógnito, macOS · 13/12/2026 (ejecución manual). También reproducido con Chromium automatizado (Playwright 1.63).</td></tr>
   <tr><td>Precondiciones</td><td>Navegador sin cookies de demoblaze.com (sesión nueva o incógnito).</td></tr>
   <tr><td>Pasos para reproducir</td><td>1. Abrir una ventana de incógnito.<br>2. Ir directo a <code>https://www.demoblaze.com/cart.html</code> (o a un producto, p. ej. <code>prod.html?idp_=1</code>, y luego a <i>Cart</i>).<br>3. Observar el contenido y el total del carrito.</td></tr>
   <tr><td>Resultado esperado</td><td>El carrito de una sesión nueva está vacío.</td></tr>
-  <tr><td>Resultado obtenido</td><td>El carrito muestra <b>102 productos</b> que no agregó el usuario (principalmente "Samsung galaxy s6"), con <b>Total 49830</b>. En una ejecución anterior mostraba 99 productos y Total 48470: el contenido cambia porque lo comparten todos los visitantes anónimos. Si se completa la compra, se confirma con ese monto y se vacía el carrito compartido. Si en cambio se entra primero por la home, el carrito aparece vacío.</td></tr>
+  <tr><td>Resultado obtenido</td><td>El carrito muestra productos que el usuario no agregó (Samsung galaxy s6, Sony vaio i7, Samsung galaxy s7, Sony vaio i5, etc.), con <b>Total 38090</b>. En DevTools → Network, la request <code>viewcart</code> se envía con <code>{"cookie": "", "flag": false}</code>. En ejecuciones automatizadas previas mostró 102 productos / Total 49830 y 99 / 48470: el contenido cambia porque lo comparten todos los visitantes anónimos. Si se completa la compra, se confirma con ese monto y se vacía el carrito compartido. Si en cambio se entra primero por la home, el carrito aparece vacío.</td></tr>
   <tr><td>Análisis</td><td>La cookie <code>user</code> que identifica el carrito anónimo solo se genera en <code>index.html</code>. Sin ella, <code>cart.js</code> manda <code>{"cookie":""}</code> a <code>/viewcart</code>, <code>/addtocart</code> y <code>/deletecart</code>, y todas las sesiones sin cookie comparten el mismo carrito. Durante la ejecución también se vio que, con este carrito, el total del carrito, el del modal y el <i>Amount</i> de la confirmación no coincidían (35090 / 39130 / 47030), porque el contenido cambia mientras se compra.</td></tr>
-  <tr><td>Evidencia</td><td>Captura <code>bug01-carrito-compartido.png</code> (abajo) y requests a <code>api.demoblaze.com/viewcart</code> con <code>"cookie":""</code> en DevTools → Network.</td></tr>
+  <tr><td>Evidencia</td><td>Capturas de la ejecución manual (abajo): carrito en incógnito con productos ajenos; payload de <code>viewcart</code> con <code>"cookie": ""</code>; y, como comparación, el mismo request con <code>"cookie": "user=…"</code> cuando se entra primero por la home.</td></tr>
 </table>
-<figure><img src="img/bug01-carrito-compartido.png" style="width:80%"><figcaption>Sesión nueva que entra directo a cart.html: productos de terceros, Total 49830.</figcaption></figure>
+<figure><img src="img/manual-bug01-carrito-incognito.png" style="width:80%"><figcaption>Ventana de incógnito que entra directo a cart.html: productos de terceros, Total 38090.</figcaption></figure>
+<figure><img src="img/manual-bug01-network-cookie-vacia.png" style="width:90%"><figcaption>DevTools → Network: <code>viewcart</code> se envía con <code>cookie: ""</code> (carrito compartido).</figcaption></figure>
+<figure><img src="img/manual-bug01-network-cookie-user.png" style="width:90%"><figcaption>Comparación: entrando primero por la home, <code>viewcart</code> lleva <code>cookie: "user=…"</code> y el carrito queda aislado.</figcaption></figure>
 </div>
 
 <div class="bug">
 <h3>BUG-E2E-02 · La fecha de la confirmación de compra muestra el mes anterior</h3>
 <table>
   <tr><td>Severidad / Prioridad</td><td><span class="tag media">Media</span> / <span class="tag media">Media</span>: la fecha de la orden es incorrecta en el único comprobante que recibe el usuario.</td></tr>
-  <tr><td>Entorno</td><td>https://www.demoblaze.com · Chromium (Playwright 1.63) · fecha del equipo 13/12/2026.</td></tr>
+  <tr><td>Entorno</td><td>https://www.demoblaze.com · Chrome en ventana de incógnito, macOS · fecha del equipo: domingo 13/12/2026 (ejecución manual). También reproducido con Chromium automatizado (Playwright 1.63).</td></tr>
   <tr><td>Precondiciones</td><td>Carrito con al menos un producto.</td></tr>
   <tr><td>Pasos para reproducir</td><td>1. Entrar a la home y agregar "Samsung galaxy s6" al carrito.<br>2. Ir a <i>Cart</i> → <i>Place Order</i>.<br>3. Completar Name y Credit card → <i>Purchase</i>.<br>4. Leer el campo <i>Date</i> de la confirmación.</td></tr>
   <tr><td>Resultado esperado</td><td><code>Date: 13/12/2026</code> (fecha actual).</td></tr>
-  <tr><td>Resultado obtenido</td><td><code>Date: 13/11/2026</code>: el mes está corrido uno hacia atrás. Se repitió en todas las compras de la sesión. En enero mostraría el mes <b>0</b>.</td></tr>
+  <tr><td>Resultado obtenido</td><td><code>Date: 13/11/2026</code>, mientras el reloj del sistema muestra "Dom 13 dic": el mes está corrido uno hacia atrás. Se repitió en todas las compras, manuales y automatizadas. En enero mostraría el mes <b>0</b>.</td></tr>
   <tr><td>Análisis</td><td>En <code>js/cart.js</code>, <code>purchaseOrder()</code> arma la fecha con <code>date.getMonth()</code>, que en JavaScript va de 0 a 11, sin sumarle 1.</td></tr>
-  <tr><td>Evidencia</td><td>Captura <code>bug02-fecha-confirmacion.png</code> (abajo) y el test automatizado <code>la fecha de la confirmación es la fecha actual</code> (marcado <code>test.fail</code>).</td></tr>
+  <tr><td>Evidencia</td><td>Captura de la ejecución manual con el reloj del sistema visible (abajo) y el test automatizado <code>la fecha de la confirmación es la fecha actual</code> (marcado <code>test.fail</code>).</td></tr>
 </table>
-<figure><img src="img/bug02-fecha-confirmacion.png" style="width:72%"><figcaption>Confirmación del 13/12/2026 que muestra "Date: 13/11/2026". En la misma captura se ve OBS-E2E-01: tarjeta "abcd" aceptada.</figcaption></figure>
+<figure><img src="img/manual-bug02-fecha-reloj.png" style="width:78%"><figcaption>Confirmación con el reloj del sistema en "Dom 13 dic" y la fecha mostrada "Date: 13/11/2026".</figcaption></figure>
+<figure><img src="img/manual-obs01-tarjeta-abcd.png" style="width:72%"><figcaption>OBS-E2E-01: la compra se confirma con la tarjeta "abcd" (sin validación de formato).</figcaption></figure>
 </div>
 
 <div class="note">Además se observaron, sin reportarlos como bug principal, <b>OBS-E2E-01</b> (no se valida el formato de tarjeta, mes ni año: se aceptó <code>abcd</code> / <code>99</code> / <code>abc</code>) y <b>OBS-E2E-02</b> (compra confirmada con el carrito vacío, <code>Amount: 0 USD</code>). Por el alcance del sitio (demo sin pasarela de pago) pueden ser comportamiento "esperado" de una demo, pero en un e-commerce real serían defectos.</div>
